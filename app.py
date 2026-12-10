@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import joblib
 import numpy as np
+import plotly.express as px
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
 
@@ -13,12 +14,100 @@ st.set_page_config(
     layout="wide"
 )
 
+
+# Professional Dashboard Styling
+st.markdown("""
+<style>
+
+/* Main background */
+.stApp {
+    background: linear-gradient(135deg, #0b1220, #111c30);
+    color: #f1f5f9;
+}
+
+/* Main content */
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Main headings */
+h1, h2, h3 {
+    color: #38bdf8 !important;
+    font-weight: 700 !important;
+}
+
+/* Paragraph text */
+p, label, .stMarkdown {
+    color: #dbeafe;
+}
+
+/* KPI metric cards */
+[data-testid="stMetric"] {
+    background: linear-gradient(145deg, #17263d, #203752);
+    border: 1px solid #25627a;
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+}
+
+/* KPI labels */
+[data-testid="stMetricLabel"] {
+    color: #94a3b8 !important;
+}
+
+/* KPI values */
+[data-testid="stMetricValue"] {
+    color: #2dd4bf !important;
+    font-size: 30px !important;
+    font-weight: bold;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: #101d30;
+    border-right: 1px solid #25627a;
+}
+
+/* Buttons */
+.stButton > button,
+.stFormSubmitButton > button {
+    background: linear-gradient(90deg, #0891b2, #0d9488);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 22px;
+    font-weight: bold;
+}
+
+/* Button hover */
+.stButton > button:hover,
+.stFormSubmitButton > button:hover {
+    background: #0f766e;
+    color: white;
+    border: 1px solid #5eead4;
+}
+
+/* Dataframe borders */
+[data-testid="stDataFrame"] {
+    border: 1px solid #25627a;
+    border-radius: 10px;
+}
+
+/* Dividers */
+hr {
+    border-color: #25627a;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
 # Main title
 st.title("📊 Employee Attrition Forecasting")
 st.markdown("### HR Analytics & Machine Learning Dashboard")
 st.caption("Data-driven insights into employee attrition patterns")
 st.divider()
-
 
 # Introduction
 st.write(
@@ -106,92 +195,294 @@ if total_employees > 0:
     attrition_rate = (attrition_count / total_employees) * 100
 else:
     attrition_rate = 0
-col1, col2, col3, col4 = st.columns(4)
-col1.metric("Total Employees", total_employees)
-col2.metric("Attrition Count", attrition_count)
-col3.metric("Attrition Rate", f"{attrition_rate:.2f}%")
-col4.metric("Active Employees", active_employees)
+
+# Premium KPI Cards
+st.markdown("## ✨ Workforce Overview")
+
+k1, k2, k3, k4 = st.columns(4)
+
+with k1:
+    st.markdown("""
+    <div style="background:linear-gradient(135deg,#164e63,#0891b2);
+    padding:20px;border-radius:16px;border:1px solid #67e8f9;">
+    <p style="color:#cffafe;font-size:15px;">👥 TOTAL EMPLOYEES</p>
+    <h1 style="color:white;">{}</h1>
+    <p style="color:#cffafe;">Workforce size</p>
+    </div>
+    """.format(total_employees), unsafe_allow_html=True)
+
+with k2:
+    st.markdown("""
+    <div style="background:linear-gradient(135deg,#7f1d1d,#dc2626);
+    padding:20px;border-radius:16px;border:1px solid #fca5a5;">
+    <p style="color:#fee2e2;font-size:15px;">📉 ATTRITION COUNT</p>
+    <h1 style="color:white;">{}</h1>
+    <p style="color:#fee2e2;">Employees left</p>
+    </div>
+    """.format(attrition_count), unsafe_allow_html=True)
+
+with k3:
+    st.markdown("""
+    <div style="background:linear-gradient(135deg,#78350f,#d97706);
+    padding:20px;border-radius:16px;border:1px solid #fcd34d;">
+    <p style="color:#fef3c7;font-size:15px;">📊 ATTRITION RATE</p>
+    <h1 style="color:white;">{:.2f}%</h1>
+    <p style="color:#fef3c7;">Turnover percentage</p>
+    </div>
+    """.format(attrition_rate), unsafe_allow_html=True)
+
+with k4:
+    st.markdown("""
+    <div style="background:linear-gradient(135deg,#14532d,#16a34a);
+    padding:20px;border-radius:16px;border:1px solid #86efac;">
+    <p style="color:#dcfce7;font-size:15px;">✅ ACTIVE EMPLOYEES</p>
+    <h1 style="color:white;">{}</h1>
+    <p style="color:#dcfce7;">Currently active</p>
+    </div>
+    """.format(active_employees), unsafe_allow_html=True)
 
 
-# Graph 1: Attrition Distribution
-
-st.subheader("Attrition Distribution")
-
-attrition_counts = filtered_df["Attrition"].value_counts()
-
-st.bar_chart(attrition_counts)
 
 
-# Graph 2: Department-wise Attrition
+# Premium Interactive Workforce Analytics
+st.markdown("## 📈 Workforce Analytics")
 
-st.subheader("Department-wise Attrition")
+chart1, chart2 = st.columns(2)
 
-department_attrition = filtered_df[df["Attrition"] == "Yes"]
+# Common chart theme
+chart_theme = {
+    "template": "plotly_dark",
+    "paper_bgcolor": "#17263d",
+    "plot_bgcolor": "#17263d",
+    "font": {"color": "#e2e8f0"},
+    "margin": dict(l=20, r=20, t=50, b=30)
+}
 
-department_counts = department_attrition["Department"].value_counts()
+with chart1:
+    st.markdown("### 📊 Attrition Distribution")
 
-st.bar_chart(department_counts)
+    attrition_counts = (
+        filtered_df["Attrition"]
+        .value_counts()
+        .rename_axis("Attrition")
+        .reset_index(name="Employees")
+    )
+
+    fig1 = px.bar(
+        attrition_counts,
+        x="Attrition",
+        y="Employees",
+        color="Attrition",
+        color_discrete_map={
+            "No": "#22d3ee",
+            "Yes": "#f97316"
+        },
+        text="Employees",
+        title="Employee Attrition Overview"
+    )
+
+    fig1.update_layout(**chart_theme, showlegend=False)
+    fig1.update_traces(textposition="outside")
+    st.plotly_chart(fig1, use_container_width=True)
+
+with chart2:
+    st.markdown("### 🏢 Department-wise Attrition")
+
+    department_attrition = filtered_df[
+        filtered_df["Attrition"] == "Yes"
+    ]
+
+    department_counts = (
+        department_attrition["Department"]
+        .value_counts()
+        .rename_axis("Department")
+        .reset_index(name="Employees")
+    )
+
+    fig2 = px.bar(
+        department_counts,
+        x="Department",
+        y="Employees",
+        color="Employees",
+        color_continuous_scale=["#0e7490", "#22d3ee"],
+        text="Employees",
+        title="Attrition by Department"
+    )
+
+    fig2.update_layout(**chart_theme)
+    fig2.update_traces(textposition="outside")
+    st.plotly_chart(fig2, use_container_width=True)
 
 
-# Graph 3: Overtime vs Attrition
 
-st.subheader("Overtime vs Attrition")
+# Advanced Interactive HR Analytics
 
-overtime_data = filtered_df.groupby(["OverTime", "Attrition"]).size().unstack()
+row1_col1, row1_col2 = st.columns(2)
 
-st.bar_chart(overtime_data)
+with row1_col1:
+    st.markdown("### ⏰ Overtime vs Attrition")
+
+    overtime_data = (
+        filtered_df.groupby(["OverTime", "Attrition"])
+        .size()
+        .reset_index(name="Employees")
+    )
+
+    fig3 = px.bar(
+        overtime_data,
+        x="OverTime",
+        y="Employees",
+        color="Attrition",
+        barmode="group",
+        color_discrete_map={
+            "No": "#22d3ee",
+            "Yes": "#f97316"
+        },
+        title="Overtime Impact on Attrition"
+    )
+
+    fig3.update_layout(**chart_theme)
+    st.plotly_chart(fig3, use_container_width=True)
+
+with row1_col2:
+    st.markdown("### ⭐ Job Satisfaction")
+
+    satisfaction_data = (
+        filtered_df.groupby(["JobSatisfaction", "Attrition"])
+        .size()
+        .reset_index(name="Employees")
+    )
+
+    fig4 = px.bar(
+        satisfaction_data,
+        x="JobSatisfaction",
+        y="Employees",
+        color="Attrition",
+        barmode="group",
+        color_discrete_map={
+            "No": "#22d3ee",
+            "Yes": "#f97316"
+        },
+        title="Job Satisfaction vs Attrition"
+    )
+
+    fig4.update_layout(**chart_theme)
+    st.plotly_chart(fig4, use_container_width=True)
+
+row2_col1, row2_col2 = st.columns(2)
+
+with row2_col1:
+    st.markdown("### 👥 Age Group vs Attrition")
+
+    age_data = (
+        filtered_df.groupby(
+            ["AgeGroup", "Attrition"], observed=True
+        )
+        .size()
+        .reset_index(name="Employees")
+    )
+
+    fig5 = px.bar(
+        age_data,
+        x="AgeGroup",
+        y="Employees",
+        color="Attrition",
+        barmode="group",
+        color_discrete_map={
+            "No": "#22d3ee",
+            "Yes": "#f97316"
+        },
+        title="Age Group Analysis"
+    )
+
+    fig5.update_layout(**chart_theme)
+    st.plotly_chart(fig5, use_container_width=True)
+
+with row2_col2:
+    st.markdown("### 🥧 Attrition Percentage")
+
+    attrition_pie = (
+        filtered_df["Attrition"]
+        .value_counts()
+        .rename_axis("Attrition")
+        .reset_index(name="Employees")
+    )
+
+    fig6 = px.pie(
+        attrition_pie,
+        names="Attrition",
+        values="Employees",
+        hole=0.55,
+        color="Attrition",
+        color_discrete_map={
+            "No": "#22d3ee",
+            "Yes": "#f97316"
+        },
+        title="Employee Attrition Ratio"
+    )
+
+    fig6.update_layout(**chart_theme)
+    fig6.update_traces(
+        textinfo="percent+label",
+        textfont_size=13
+    )
+
+    st.plotly_chart(fig6, use_container_width=True)
 
 
-# Graph 4: Job Satisfaction vs Attrition
 
-st.subheader("Job Satisfaction vs Attrition")
+# Salary and Experience Analytics
+st.markdown("## 💼 Salary & Experience Insights")
 
-satisfaction_data = filtered_df.groupby(["JobSatisfaction", "Attrition"]).size().unstack()
+salary_col, experience_col = st.columns(2)
 
-st.bar_chart(satisfaction_data)
+with salary_col:
+    st.markdown("### 💰 Monthly Income by Department")
 
+    income_data = (
+        filtered_df.groupby("Department", as_index=False)
+        ["MonthlyIncome"].mean()
+    )
 
-# Graph 5: Age Group vs Attrition
+    fig_income = px.bar(
+        income_data,
+        x="Department",
+        y="MonthlyIncome",
+        color="Department",
+        title="Average Monthly Income",
+        text_auto=".2s"
+    )
 
-st.subheader("Age Group vs Attrition")
+    fig_income.update_layout(**chart_theme)
+    fig_income.update_traces(showlegend=False)
 
-age_data = filtered_df.groupby(["AgeGroup", "Attrition"], observed=True).size().unstack()
+    st.plotly_chart(fig_income, width="stretch")
 
-st.bar_chart(age_data)
+with experience_col:
+    st.markdown("### 📅 Years at Company vs Attrition")
 
+    experience_data = (
+        filtered_df.groupby(
+            ["YearsAtCompany", "Attrition"]
+        ).size().reset_index(name="EmployeeCount")
+    )
 
-# Graph 6: Attrition Percentage
+    fig_experience = px.line(
+        experience_data,
+        x="YearsAtCompany",
+        y="EmployeeCount",
+        color="Attrition",
+        markers=True,
+        title="Experience vs Attrition",
+        color_discrete_map={
+            "No": "#2dd4bf",
+            "Yes": "#fb7185"
+        }
+    )
 
-import matplotlib.pyplot as plt
+    fig_experience.update_layout(**chart_theme)
 
-st.subheader("Attrition Percentage")
-
-attrition_pie = filtered_df["Attrition"].value_counts()
-
-fig, ax = plt.subplots()
-ax.pie(attrition_pie, labels=attrition_pie.index, autopct="%1.1f%%")
-ax.set_title("Employee Attrition Percentage")
-
-st.pyplot(fig)
-
-# Graph 7: Monthly Income by Department
-
-st.subheader("Monthly Income by Department")
-
-income_data = filtered_df.groupby("Department")["MonthlyIncome"].mean()
-
-st.bar_chart(income_data)
-
-
-# Graph 8: Years at Company vs Attrition
-
-st.subheader("Years at Company vs Attrition")
-
-experience_data = filtered_df.groupby(
-    ["YearsAtCompany", "Attrition"]
-).size().unstack()
-
-st.line_chart(experience_data)
+    st.plotly_chart(fig_experience, width="stretch")
 
 
 # Project Conclusion
@@ -317,6 +608,7 @@ with st.form("prediction_form"):
 
 
 
+
 if predict_button:
 
     input_data = pd.DataFrame([{
@@ -355,49 +647,115 @@ if predict_button:
     prediction = model.predict(input_data)[0]
     probabilities = model.predict_proba(input_data)[0]
 
-    class_names = model.classes_
+    class_names = list(model.classes_)
 
-    yes_probability = probabilities[list(class_names).index("Yes")] * 100
-    no_probability = probabilities[list(class_names).index("No")] * 100
+    yes_probability = probabilities[class_names.index("Yes")] * 100
+    no_probability = probabilities[class_names.index("No")] * 100
 
-    st.subheader("Prediction Result")
+    st.markdown("## 🎯 Prediction Analysis")
 
     if prediction == "Yes":
-        st.warning("Model prediction: Attrition = Yes")
+        result_color = "#dc2626"
+        result_icon = "⚠️"
+        result_text = "Higher Attrition Probability"
     else:
-        st.success("Model prediction: Attrition = No")
+        result_color = "#059669"
+        result_icon = "✅"
+        result_text = "Lower Attrition Probability"
 
-    st.write("Model probability estimates")
-    st.metric("Attrition Yes", f"{yes_probability:.2f}%")
-    st.metric("Attrition No", f"{no_probability:.2f}%")
+    st.markdown(f"""
+    <div style="
+        background: linear-gradient(120deg, #17263d, #203752);
+        border: 2px solid {result_color};
+        border-radius: 18px;
+        padding: 25px;
+        text-align: center;
+    ">
+        <h2 style="color:white;">{result_icon} Prediction Result</h2>
+        <h1 style="color:{result_color};">{result_text}</h1>
+        <p style="color:#cbd5e1;font-size:17px;">
+            Model classification: {prediction}
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("### 📊 Model Probability Estimates")
+
+    prob_col1, prob_col2 = st.columns(2)
+
+    with prob_col1:
+        st.metric("📉 Attrition: Yes", f"{yes_probability:.2f}%")
+        st.progress(float(yes_probability / 100))
+
+    with prob_col2:
+        st.metric("✅ Attrition: No", f"{no_probability:.2f}%")
+        st.progress(float(no_probability / 100))
 
     st.caption(
-        "These are model probability estimates, not guaranteed outcomes."
+        "These are model estimates, not guaranteed outcomes."
     )
 
 
-# Confusion Matrix Visualization
+
+# Premium Model Performance Section
 st.divider()
-st.subheader("Confusion Matrix")
 
-import matplotlib.pyplot as plt
-import seaborn as sns
+st.markdown("## 🧠 Machine Learning Performance")
+st.caption("Random Forest model evaluation")
 
-fig, ax = plt.subplots(figsize=(6, 4))
+performance_col1, performance_col2 = st.columns([1, 2])
 
-sns.heatmap(
-    cm,
-    annot=True,
-    fmt="d",
-    cmap="Blues",
-    xticklabels=["No Attrition", "Attrition"],
-    yticklabels=["No Attrition", "Attrition"],
-    ax=ax
-)
+with performance_col1:
+    st.markdown("### 📊 Model Metrics")
+    st.metric("Accuracy", f"{accuracy * 100:.2f}%")
+    st.metric("Precision", f"{precision * 100:.2f}%")
+    st.metric("Recall", f"{recall * 100:.2f}%")
+    st.metric("F1 Score", f"{f1 * 100:.2f}%")
 
-ax.set_xlabel("Predicted")
-ax.set_ylabel("Actual")
-ax.set_title("Random Forest Confusion Matrix")
+with performance_col2:
+    st.markdown("### Confusion Matrix")
 
-st.pyplot(fig)
-plt.close(fig)
+    import matplotlib.pyplot as plt
+    import seaborn as sns
+
+    fig, ax = plt.subplots(figsize=(7, 5))
+    fig.patch.set_facecolor("#17263d")
+    ax.set_facecolor("#17263d")
+
+    sns.heatmap(
+        cm,
+        annot=True,
+        fmt="d",
+        cmap="YlGnBu",
+        linewidths=2,
+        linecolor="#17263d",
+        xticklabels=["No Attrition", "Attrition"],
+        yticklabels=["No Attrition", "Attrition"],
+        annot_kws={"size": 15, "weight": "bold"},
+        ax=ax
+    )
+
+    ax.set_xlabel("Predicted", color="white", fontsize=12)
+    ax.set_ylabel("Actual", color="white", fontsize=12)
+    ax.tick_params(colors="white")
+    ax.set_title(
+        "Random Forest Confusion Matrix",
+        color="white",
+        fontsize=14,
+        pad=15
+    )
+
+    st.pyplot(fig)
+    plt.close(fig)
+
+st.divider()
+
+st.markdown("""
+<div style="text-align:center; padding:20px;
+background:#17263d; border-radius:12px;">
+    <h3 style="color:#38bdf8;">Employee Attrition Forecasting</h3>
+    <p style="color:#94a3b8;">
+        HR Analytics | Machine Learning | CSE-DS Mini Project
+    </p>
+</div>
+""", unsafe_allow_html=True)
