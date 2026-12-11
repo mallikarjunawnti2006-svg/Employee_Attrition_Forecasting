@@ -115,10 +115,69 @@ st.write(
     "and machine learning techniques."
 )
 
+
 # Load dataset
 df = pd.read_csv("dataset/Employee dataset.csv")
-# Load Machine Learning Model
-model = joblib.load("models/attrition_model.pkl")
+
+# Available machine learning models
+model_options = {
+    "Random Forest": "models/attrition_model.pkl",
+    "Random Forest with SMOTE": "models/smote_model.pkl",
+    "Balanced Random Forest": "models/balanced_rf_model.pkl"
+}
+
+# Model selection
+st.sidebar.divider()
+st.sidebar.subheader("Model Selection")
+
+selected_model = st.sidebar.selectbox(
+    "Choose Machine Learning Model",
+    list(model_options.keys())
+)
+
+# Load selected model
+model = joblib.load(model_options[selected_model])
+
+# Prepare test data
+X = df.drop(columns=[
+    "Attrition", "EmployeeNumber", "EmployeeCount",
+    "Over18", "StandardHours"
+])
+y = df["Attrition"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# Evaluate selected model
+y_pred = model.predict(X_test)
+
+cm = confusion_matrix(y_test, y_pred, labels=["No", "Yes"])
+
+accuracy = accuracy_score(y_test, y_pred)
+precision = precision_score(
+    y_test, y_pred, pos_label="Yes", zero_division=0
+)
+recall = recall_score(
+    y_test, y_pred, pos_label="Yes", zero_division=0
+)
+f1 = f1_score(
+    y_test, y_pred, pos_label="Yes", zero_division=0
+)
+
+# Display selected model information
+st.sidebar.divider()
+st.sidebar.subheader("Model Information")
+st.sidebar.write("Selected Model:", selected_model)
+
+st.sidebar.divider()
+st.sidebar.subheader("Model Performance")
+
+st.sidebar.metric("Accuracy", f"{accuracy * 100:.2f}%")
+st.sidebar.metric("Precision", f"{precision * 100:.2f}%")
+st.sidebar.metric("Recall", f"{recall * 100:.2f}%")
+st.sidebar.metric("F1 Score", f"{f1 * 100:.2f}%")
+
 # Model Performance
 X = df.drop(columns=["Attrition", "EmployeeNumber", "EmployeeCount", "Over18", "StandardHours"])
 y = df["Attrition"]
@@ -701,7 +760,7 @@ if predict_button:
 st.divider()
 
 st.markdown("## 🧠 Machine Learning Performance")
-st.caption("Random Forest model evaluation")
+st.caption(f"{selected_model} model evaluation")
 
 performance_col1, performance_col2 = st.columns([1, 2])
 
@@ -739,7 +798,7 @@ with performance_col2:
     ax.set_ylabel("Actual", color="white", fontsize=12)
     ax.tick_params(colors="white")
     ax.set_title(
-        "Random Forest Confusion Matrix",
+        f"{selected_model} Confusion Matrix",
         color="white",
         fontsize=14,
         pad=15
@@ -747,6 +806,36 @@ with performance_col2:
 
     st.pyplot(fig)
     plt.close(fig)
+
+
+
+# Model Comparison
+st.divider()
+st.header("📊 Comparison of Machine Learning Models")
+
+comparison_df = pd.read_csv("models/model_comparison.csv")
+
+display_df = comparison_df.copy()
+
+percentage_columns = [
+    "Accuracy",
+    "Attrition Precision",
+    "Attrition Recall",
+    "Attrition F1-score"
+]
+
+for column in percentage_columns:
+    display_df[column] = display_df[column].apply(
+        lambda value: f"{value * 100:.2f}%"
+    )
+
+st.dataframe(display_df, use_container_width=True)
+
+st.caption(
+    "Comparison of three machine learning models "
+    "using the same test dataset."
+)
+
 
 st.divider()
 

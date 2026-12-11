@@ -1,64 +1,124 @@
+
+import os
 import pandas as pd
+import joblib
+
 from sklearn.model_selection import train_test_split
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder
-from sklearn.pipeline import Pipeline
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-import joblib
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix
+)
+from imblearn.over_sampling import SMOTE
+from imblearn.ensemble import BalancedRandomForestClassifier
+from imblearn.pipeline import Pipeline as ImbPipeline
+from sklearn.pipeline import Pipeline
 
-# Load the dataset
+# Create models folder if it does not exist
+os.makedirs("models", exist_ok=True)
+
+# Load dataset
 df = pd.read_csv("dataset/Employee dataset.csv")
 
 # Remove unnecessary columns
-df = df.drop(["EmployeeNumber", "EmployeeCount", "Over18", "StandardHours"], axis=1)
+df = df.drop(
+    ["EmployeeNumber", "EmployeeCount", "Over18", "StandardHours"],
+    axis=1
+)
 
-# Separate input and output
+# Separate input and target
 X = df.drop("Attrition", axis=1)
 y = df["Attrition"]
 
-# Identify numerical and categorical columns
-numerical_columns = X.select_dtypes(include=["int64", "float64"]).columns
-categorical_columns = X.select_dtypes(include=["str"]).columns
+# Identify column types
+numerical_columns = X.select_dtypes(include=["number"]).columns
+categorical_columns = X.select_dtypes(include=["object", "str"]).columns
 
-# Convert categorical data into numerical data
+# Preprocessing
 preprocessor = ColumnTransformer(
     transformers=[
-        ("categorical", OneHotEncoder(handle_unknown="ignore"), categorical_columns)
+        ("categorical", OneHotEncoder(handle_unknown="ignore"),
+         categorical_columns)
     ],
     remainder="passthrough"
 )
 
-# Split the dataset
+# Split dataset
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, random_state=42, stratify=y
 )
 
-# Create the Machine Learning model
-model = Pipeline([
-    ("preprocessor", preprocessor),
-    ("classifier", RandomForestClassifier(n_estimators=100, random_state=42))
-])
+# Define three models
+models = {
+    "Random Forest": Pipeline([
+        ("preprocessor", preprocessor),
+        ("classifier", RandomForestClassifier(
+            n_estimators=100, random_state=42
+        ))
+    ]),
 
-# Train the model
-model.fit(X_train, y_train)
+    "Random Forest with SMOTE": ImbPipeline([
+        ("preprocessor", preprocessor),
+        ("smote", SMOTE(random_state=42)),
+        ("classifier", RandomForestClassifier(
+            n_estimators=100, random_state=42
+        ))
+    ]),
 
-# Make predictions
-y_pred = model.predict(X_test)
+    "Balanced Random Forest": ImbPipeline([
+        ("preprocessor", preprocessor),
+        ("classifier", BalancedRandomForestClassifier(
+            n_estimators=100, random_state=42
+        ))
+    ])
+}
 
-# Evaluate the model
-accuracy = accuracy_score(y_test, y_pred)
+results = []
 
-print("Model Training Completed!")
-print("\nAccuracy:", accuracy * 100, "%")
+# Train and compare models
+for name, model in models.items():
+    print("\n" + "=" * 50)
+    print(name)
+    print("=" * 50)
 
-print("\nClassification Report:")
-print(classification_report(y_test, y_pred))
+    model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
 
-print("\nConfusion Matrix:")
-print(confusion_matrix(y_test, y_pred))
+    accuracy = accuracy_score(y_test, y_pred)
+    report = classification_report(
+        y_test, y_pred, output_dict=True, zero_division=0
+    )
 
-# Save the trained model
-joblib.dump(model, "models/attrition_model.pkl")
+    print("Accuracy:", round(accuracy * 100, 2), "%")
+    print("\nClassification Report:")
+    print(classification_report(y_test, y_pred, zero_division=0))
+    print("\nConfusion Matrix:")
+    print(confusion_matrix(y_test, y_pred))
 
-print("\nModel saved successfully!")
+    results.append({
+        "Model": name,
+        "Accuracy": accuracy,
+        "Attrition Precision": report["Yes"]["precision"],
+        "Attrition Recall": report["Yes"]["recall"],
+        "Attrition F1-score": report["Yes"]["f1-score"]
+    })
+
+    # Save improved models separately.
+    # Do not overwrite the existing dashboard model.
+    if name == "Random Forest with SMOTE":
+        joblib.dump(model, "models/smote_model.pkl")
+
+    elif name == "Balanced Random Forest":
+        joblib.dump(model, "models/balanced_rf_model.pkl")
+
+# Display comparison
+comparison = pd.DataFrame(results)
+comparison.to_csv("models/model_comparison.csv", index=False)
+
+print("\n\nFINAL MODEL COMPARISON")
+print(comparison.to_string(index=False))
+
+print("\nComparison saved successfully!")
