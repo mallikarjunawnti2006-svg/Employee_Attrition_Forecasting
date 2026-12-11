@@ -178,36 +178,6 @@ st.sidebar.metric("Precision", f"{precision * 100:.2f}%")
 st.sidebar.metric("Recall", f"{recall * 100:.2f}%")
 st.sidebar.metric("F1 Score", f"{f1 * 100:.2f}%")
 
-# Model Performance
-X = df.drop(columns=["Attrition", "EmployeeNumber", "EmployeeCount", "Over18", "StandardHours"])
-y = df["Attrition"]
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-
-y_pred = model.predict(X_test)
-cm = confusion_matrix(y_test, y_pred, labels=["No", "Yes"])
-
-accuracy = accuracy_score(y_test, y_pred)
-precision = precision_score(y_test, y_pred, pos_label="Yes", zero_division=0)
-recall = recall_score(y_test, y_pred, pos_label="Yes", zero_division=0)
-f1 = f1_score(y_test, y_pred, pos_label="Yes", zero_division=0)
-
-# Model Information in Sidebar
-st.sidebar.divider()
-st.sidebar.subheader("Model Information")
-st.sidebar.metric("Model Used", "Random Forest")
-st.sidebar.metric("Test Accuracy", "83.33%")
-
-st.sidebar.divider()
-st.sidebar.subheader("Model Performance")
-
-st.sidebar.metric("Accuracy", f"{accuracy * 100:.2f}%")
-st.sidebar.metric("Precision", f"{precision * 100:.2f}%")
-st.sidebar.metric("Recall", f"{recall * 100:.2f}%")
-st.sidebar.metric("F1 Score", f"{f1 * 100:.2f}%")
-
 # Display dataset
 st.subheader("Employee Dataset")
 st.dataframe(df.head(10))
@@ -342,7 +312,7 @@ with chart1:
 
     fig1.update_layout(**chart_theme, showlegend=False)
     fig1.update_traces(textposition="outside")
-    st.plotly_chart(fig1, use_container_width=True)
+    st.plotly_chart(fig1, width="stretch")
 
 with chart2:
     st.markdown("### 🏢 Department-wise Attrition")
@@ -370,7 +340,7 @@ with chart2:
 
     fig2.update_layout(**chart_theme)
     fig2.update_traces(textposition="outside")
-    st.plotly_chart(fig2, use_container_width=True)
+    st.plotly_chart(fig2, width="stretch")
 
 
 
@@ -401,7 +371,7 @@ with row1_col1:
     )
 
     fig3.update_layout(**chart_theme)
-    st.plotly_chart(fig3, use_container_width=True)
+    st.plotly_chart(fig3, width="stretch")
 
 with row1_col2:
     st.markdown("### ⭐ Job Satisfaction")
@@ -426,7 +396,7 @@ with row1_col2:
     )
 
     fig4.update_layout(**chart_theme)
-    st.plotly_chart(fig4, use_container_width=True)
+    st.plotly_chart(fig4, width="stretch")
 
 row2_col1, row2_col2 = st.columns(2)
 
@@ -455,7 +425,7 @@ with row2_col1:
     )
 
     fig5.update_layout(**chart_theme)
-    st.plotly_chart(fig5, use_container_width=True)
+    st.plotly_chart(fig5, width="stretch")
 
 with row2_col2:
     st.markdown("### 🥧 Attrition Percentage")
@@ -486,7 +456,7 @@ with row2_col2:
         textfont_size=13
     )
 
-    st.plotly_chart(fig6, use_container_width=True)
+    st.plotly_chart(fig6, width="stretch")
 
 
 
@@ -829,7 +799,7 @@ for column in percentage_columns:
         lambda value: f"{value * 100:.2f}%"
     )
 
-st.dataframe(display_df, use_container_width=True)
+st.dataframe(display_df, width="stretch")
 
 st.caption(
     "Comparison of three machine learning models "
